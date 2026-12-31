@@ -47,5 +47,6 @@
 
 ## 5. 可视化报告图
 - 六波全栈优化杂志风总览报告图（对比原版基线 + 双卡 BF16）：[qwen4_opt_v6_editorial.png](assets/qwen4_opt_v6_editorial.png)
+- 双卡全精度 BF16 同 CPU 实测 & 三方案同口径对比图：[qwen4_dual_bf16_report.png](assets/qwen4_dual_bf16_report.png)
 - 单卡优化版 vs 原版对照图：[qwen4_vs_original_dashboard.png](assets/qwen4_vs_original_dashboard.png)
 - 单卡冷重启 Prefill 与并发总览图：[qwen4_single_card_v2.png](assets/qwen4_single_card_v2.png)
