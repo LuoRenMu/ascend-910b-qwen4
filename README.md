@@ -2,7 +2,7 @@
 
 面向 **华为昇腾 Ascend 910B4-1 (64GB HBM)** + **CANN 9.3.0** + **vLLM-Ascend v0.35.0rc1** 的 `Qwen4-35B-A3B` 全栈底层优化工程与实测代码库。所有优化均为**零任务特化、全并发、全温度通用**的算子与运行时改进，并在 28 题跨类别质量门禁下保持 **28/28 (100%) 无损通过**。
 
-![Qwen4-35B-A3B Single-Card Benchmark Report](docs/assets/qwen4_opt_v4_report.png)
+![Qwen4-35B-A3B Six-Wave Editorial Benchmark Report](docs/assets/qwen4_opt_v6_editorial.png)
 
 ---
 

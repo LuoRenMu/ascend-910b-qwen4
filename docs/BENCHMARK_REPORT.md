@@ -47,6 +47,7 @@
 ---
 
 ## 5. 可视化报告图
-- 第四波单卡突破 3,029 tok/s 报告图：[qwen4_opt_v4_report.png](assets/qwen4_opt_v4_report.png)
+- 六波全栈优化杂志风总览报告图（MTP=3 vs MTP=2 + 双卡 BF16）：[qwen4_opt_v6_editorial.png](assets/qwen4_opt_v6_editorial.png)
+- 第四波单卡突破 3,029 tok/s 暗黑风报告图：[qwen4_opt_v4_report.png](assets/qwen4_opt_v4_report.png)
 - 单卡优化版 vs 原版对照图：[qwen4_vs_original_dashboard.png](assets/qwen4_vs_original_dashboard.png)
 - 单卡冷重启 Prefill 与并发总览图：[qwen4_single_card_v2.png](assets/qwen4_single_card_v2.png)
