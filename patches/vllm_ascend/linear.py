@@ -189,7 +189,7 @@ class AscendUnquantizedLinearMethod(WeightSwitchMixin, UnquantizedLinearMethod):
             # and keeps the parameter object by default.
             replace_parameter(layer, "weight_fp32", new_fp32)
         if (
-            layer.prefix.endswith((".linear_attn.in_proj_qkvz", ".linear_attn.out_proj", ".self_attn.o_proj"))
+            layer.prefix.endswith((".linear_attn.in_proj_qkvz", ".linear_attn.out_proj", ".self_attn.o_proj", ".self_attn.qkv_proj"))
             and not layer.weight.is_meta
             and layer.weight.ndim == 2
             and layer.weight.dtype == torch.bfloat16

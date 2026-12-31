@@ -443,7 +443,7 @@ class TokenDispatcherWithAllGather(MoETokenDispatcher[MoEAllGatherCombineMetadat
             last_expert_idx = self.num_experts_local
             global_num_experts = self.num_experts_local
         # Single-rank Qwen4 verification only. Preserve vendor path elsewhere.
-        if (quant_type == QuantType.W4A8 and quant_mode == 1 and dynamic_scale is None
+        if (quant_type in (QuantType.W4A8, QuantType.W8A8) and quant_mode == 1 and dynamic_scale is None
                 and first_expert_idx == 0 and last_expert_idx == global_num_experts == 256
                 and self.top_k == 8 and not apply_router_weight_on_input
                 and hidden_states.shape == (4, 2048) and hidden_states.dtype == torch.bfloat16
@@ -456,6 +456,26 @@ class TokenDispatcherWithAllGather(MoETokenDispatcher[MoEAllGatherCombineMetadat
             sorted_hidden_states, expanded_row_idx, expert_tokens, dynamic_scale, ends = dispatch(hidden_states, topk_ids)
             # Keep the standard count tensor. Only GMM1 can use the optional cumulative form.
             expert_tokens._qem214_ends = ends
+        elif (quant_type == QuantType.W8A8 and quant_mode == 1 and dynamic_scale is None
+                and first_expert_idx == 0 and last_expert_idx == global_num_experts == 256
+                and not apply_router_weight_on_input):
+            if not globals().get("_w8a8_cum_v5"):
+                print("[OPT-W5] Native cumsum group_list_type=0 enabled for W8A8 MoE (zero cumsum overhead)", flush=True)
+                globals()["_w8a8_cum_v5"] = True
+            sorted_hidden_states, expanded_row_idx, expert_tokens, dynamic_scale = DeviceOperator.npu_moe_init_routing(
+                hidden_states,
+                topk_ids,
+                scale=dynamic_scale,
+                active_num=num_tokens * self.top_k,
+                expert_num=global_num_experts,
+                expert_tokens_num_type=0,
+                expert_tokens_num_flag=True,
+                active_expert_range=[first_expert_idx, last_expert_idx],
+                quant_mode=quant_mode,
+                act_quant_type=act_quant_type,
+            )
+            expert_tokens = expert_tokens.to(torch.int64).contiguous()
+            group_list_type = 0
         elif (quant_type == QuantType.W4A8 and quant_mode == 1 and dynamic_scale is None
                 and first_expert_idx == 0 and last_expert_idx == global_num_experts == 256
                 and not apply_router_weight_on_input and num_tokens <= 512):
@@ -492,7 +512,8 @@ class TokenDispatcherWithAllGather(MoETokenDispatcher[MoEAllGatherCombineMetadat
                 act_quant_type=act_quant_type,
             )
             expert_tokens = expert_tokens.to(torch.int64)
-        group_list_type = 1  # `count` mode
+        if 'group_list_type' not in locals():
+            group_list_type = 1  # `count` mode
 
         return MoETokenDispatchOutput(
             hidden_states=sorted_hidden_states,

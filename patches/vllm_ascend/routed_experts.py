@@ -400,9 +400,15 @@ class AscendUnquantizedFusedMoEMethod(UnquantizedFusedMoEMethod):
         pertoken_scale = mlp_compute_input.dynamic_scale
         if hidden_states.dtype != torch.int8 or pertoken_scale is None:
             hidden_states, pertoken_scale = torch_npu.npu_dynamic_quant(hidden_states)
-        group_list_cumsum = cumsum_group_list(
-            mlp_compute_input.group_list, mlp_compute_input.group_list_type, 0
-        )
+        ends = getattr(mlp_compute_input.group_list, "_qem214_ends", None)
+        if ends is not None:
+            group_list_cumsum = ends
+        elif mlp_compute_input.group_list_type == 0:
+            group_list_cumsum = mlp_compute_input.group_list
+        else:
+            group_list_cumsum = cumsum_group_list(
+                mlp_compute_input.group_list, mlp_compute_input.group_list_type, 0
+            )
         hidden_states, swiglu_out_scale, _ = torch.ops._C_ascend.grouped_matmul_swiglu_quant_weight_nz(
             x=hidden_states,
             weight=layer._w8a8_w13_nz,

@@ -5,7 +5,7 @@ IMAGE=quay.io/ascend/vllm-ascend:v0.35.0rc1
 
 # Stop any previous dual-card containers or router
 pkill -f "$P/router.py" >/dev/null 2>&1 || true
-docker rm -f vllm-ascend-qwen4-bf16-tp2 vllm-ascend-qwen4-bf16-tp2-opt vllm-ascend-qwen4-bf16-dp2-opt qwen4-bf16-w0 qwen4-bf16-w1 >/dev/null 2>&1 || true
+docker rm -f vllm-ascend-qwen4-bf16-tp2 vllm-ascend-qwen4-bf16-tp2-opt vllm-ascend-qwen4-bf16-dp2-opt qwen4-bf16-w0 qwen4-bf16-w1 qwen4-bf16-router >/dev/null 2>&1 || true
 
 # Separate caches so workers never race on Triton/Torch compile cache
 mkdir -p "$P/cache_w0" "$P/cache_w1"
@@ -49,6 +49,8 @@ launch_worker() {
     -v "$P/speculator.py:/vllm-workspace/vllm/vllm/v1/worker/gpu/spec_decode/speculator.py:ro" \
     -v "$P/linear.py:/vllm-workspace/vllm-ascend/vllm_ascend/ops/linear.py:ro" \
     -v "$P/routed_experts.py:/vllm-workspace/vllm-ascend/vllm_ascend/ops/fused_moe/routed_experts.py:ro" \
+    -v "$P/token_dispatcher.py:/vllm-workspace/vllm-ascend/vllm_ascend/ops/fused_moe/token_dispatcher.py:ro" \
+    -v "$P/guarded214.py:/vllm-workspace/vllm-ascend/vllm_ascend/ops/fused_moe/guarded214.py:ro" \
     -v "$P/hc_fused.py:/vllm-workspace/vllm-ascend/vllm_ascend/models/qwen4_exp/hc_fused.py:ro" \
     -v "$P/strict.py:/vllm-workspace/vllm-ascend/vllm_ascend/models/qwen4_exp/strict214.py:ro" \
     -v "$P/join214.py:/vllm-workspace/vllm-ascend/vllm_ascend/models/qwen4_exp/join214.py:ro" \
@@ -76,7 +78,9 @@ for i in $(seq 1 300); do
   curl -sf http://127.0.0.1:8002/health >/dev/null 2>&1 && ok1=1
   if [ "$ok0" -eq 1 ] && [ "$ok1" -eq 1 ]; then
     echo "BOTH WORKERS READY after $((i*3))s!"
-    nohup taskset -c 0-31 python3 "$P/router.py" 8000 > "$P/router.log" 2>&1 &
+    docker run -d --name qwen4-bf16-router --label service=qwen4-bf16-dual --restart=unless-stopped \
+      --net=host --cpuset-cpus=0-31 --cpuset-mems=0 \
+      -v "$P/router.py:/opt/router.py:ro" --entrypoint python3 "$IMAGE" /opt/router.py 8000 >/dev/null
     sleep 1
     curl -sf http://127.0.0.1:8000/health && echo "ROUTER READY on 0.0.0.0:8000!"
     exit 0
