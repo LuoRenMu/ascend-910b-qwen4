@@ -1,0 +1,119 @@
+{
+  "tag": "wave4",
+  "single": {
+    "Long": {
+      "tokens": 512,
+      "ttft_ms": 586.0,
+      "decode_tps": 118.69,
+      "e2e_tps": 104.68,
+      "tpot_ms": 8.42,
+      "text_head": "The user wants a detailed technical guide. Let me write a comprehensive, well-structured guide covering:\n\n1. Virtual mem"
+    },
+    "Bilingual": {
+      "tokens": 512,
+      "ttft_ms": 573.9,
+      "decode_tps": 118.94,
+      "e2e_tps": 105.13,
+      "tpot_ms": 8.41,
+      "text_head": "The user asks about speculative decoding, Medusa, and Multi-Token Prediction (MTP). They want an English explanation fir"
+    },
+    "Logic": {
+      "tokens": 512,
+      "ttft_ms": 582.7,
+      "decode_tps": 156.45,
+      "e2e_tps": 133.02,
+      "tpot_ms": 6.39,
+      "text_head": "We need to place A, B, C, D, E, F in seats 1..6, one per seat.\n\nConstraints:\n1. A is not at seat 1 or seat 6 (not at eit"
+    },
+    "Python": {
+      "tokens": 512,
+      "ttft_ms": 548.5,
+      "decode_tps": 120.95,
+      "e2e_tps": 107.26,
+      "tpot_ms": 8.27,
+      "text_head": "The user is asking for a complete W-TinyLFU cache implementation in Python. Let me write a production-quality implementa"
+    },
+    "CN": {
+      "tokens": 512,
+      "ttft_ms": 540.4,
+      "decode_tps": 121.21,
+      "e2e_tps": 107.65,
+      "tpot_ms": 8.25,
+      "text_head": "The user asks in Chinese for a detailed analysis of large-scale MoE deployment: memory bandwidth bottlenecks on single G"
+    },
+    "Plan": {
+      "tokens": 512,
+      "ttft_ms": 540.5,
+      "decode_tps": 129.38,
+      "e2e_tps": 114.03,
+      "tpot_ms": 7.73,
+      "text_head": "The user wants a comprehensive 12-week engineering roadmap. This is a technical planning document. I should produce a de"
+    }
+  },
+  "single_mean_tps": 127.6,
+  "single_t07": {
+    "tokens": 512,
+    "ttft_ms": 530.8,
+    "decode_tps": 108.41,
+    "e2e_tps": 97.63,
+    "tpot_ms": 9.22,
+    "text_head": "The user wants a detailed technical guide. Let me write a comprehensive, well-structured guide covering:\n\n1. Virtual mem"
+  },
+  "conc": {
+    "C2": {
+      "c": 2,
+      "total_tokens": 512,
+      "wall_s": 12.464,
+      "e2e_agg_tps": 41.08,
+      "decode_agg_tps": 199.51,
+      "per_req_tps": 99.75,
+      "ttft_p50_ms": 9842.2
+    },
+    "C4": {
+      "c": 4,
+      "total_tokens": 1024,
+      "wall_s": 4.368,
+      "e2e_agg_tps": 234.41,
+      "decode_agg_tps": 351.7,
+      "per_req_tps": 87.93,
+      "ttft_p50_ms": 1173.6
+    },
+    "C8": {
+      "c": 8,
+      "total_tokens": 2048,
+      "wall_s": 4.993,
+      "e2e_agg_tps": 410.18,
+      "decode_agg_tps": 576.17,
+      "per_req_tps": 72.02,
+      "ttft_p50_ms": 1179.3
+    },
+    "C16": {
+      "c": 16,
+      "total_tokens": 4096,
+      "wall_s": 6.428,
+      "e2e_agg_tps": 637.22,
+      "decode_agg_tps": 928.68,
+      "per_req_tps": 58.04,
+      "ttft_p50_ms": 1667.0
+    },
+    "C32": {
+      "c": 32,
+      "total_tokens": 8192,
+      "wall_s": 8.958,
+      "e2e_agg_tps": 914.51,
+      "decode_agg_tps": 1357.31,
+      "per_req_tps": 42.42,
+      "ttft_p50_ms": 2435.3
+    },
+    "C8_T07": {
+      "c": 8,
+      "total_tokens": 2048,
+      "wall_s": 6.161,
+      "e2e_agg_tps": 332.44,
+      "decode_agg_tps": 542.19,
+      "per_req_tps": 67.77,
+      "ttft_p50_ms": 2181.9
+    }
+  },
+  "hw": {}
+}

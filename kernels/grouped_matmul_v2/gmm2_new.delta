@@ -1,0 +1,56 @@
+--- ticket/grouped_matmul_antiquant_a8w4_msd_new.h
++++ bitmap/grouped_matmul_antiquant_a8w4_msd_new.h
+@@ -252,24 +252,36 @@
+     // TP1 Qwen: skip idle groups without dividing or reconfiguring their tiles.
+     if (tiling->groupNum == 256 && tiling->m == 32 && tiling->k == 512 && tiling->n == 2048) {
+         uint32_t left = coreIdx;
+-        for (uint32_t groupIdx = 0; groupIdx < 256; ++groupIdx) {
+-            int32_t m = static_cast<int32_t>(groupTokensGm.GetValue(groupIdx));
+-            if (m <= 0) { continue; }
+-            mnConfig.m = static_cast<uint32_t>(m) * 2;
+-            mnConfig.blockDimM = mnConfig.m <= mnConfig.singleM ? 1 : Ceil(mnConfig.m, mnConfig.singleM);
+-            uint32_t tiles = mnConfig.blockDimN * mnConfig.blockDimM;
+-            if (left < tiles) {
+-
+-                do {
+-                    mnConfig.mIdx = left / mnConfig.blockDimN;
+-                    mnConfig.nIdx = left % mnConfig.blockDimN;
+-                    MMCompute(groupIdx, mnConfig);
+-
+-                    left += tiling->coreNum;
+-                } while (left < tiles);
++        // The group list is int64 counts. Pack the occupancy of eight successive
++        // experts, then visit set bits in increasing order on both Cube and Vector.
++        for (uint32_t first = 0; first < 256; first += 8) {
++            uint32_t live = 0;
++            #pragma unroll
++            for (uint32_t k = 0; k < 8; ++k) {
++                uint32_t size = static_cast<uint32_t>(groupTokensGm.GetValue(first + k));
++                live |= static_cast<uint32_t>(size != 0) << k;
+             }
+-            left -= tiles;
+-            mnConfig.offsetM += mnConfig.m;
++            while (live) {
++                uint32_t lane = static_cast<uint32_t>(__builtin_ctz(live));
++                uint32_t groupIdx = first + lane;
++                live &= live - 1U;
++                int32_t m = static_cast<int32_t>(groupTokensGm.GetValue(groupIdx));
++                mnConfig.m = static_cast<uint32_t>(m) * 2;
++                mnConfig.blockDimM = mnConfig.m <= mnConfig.singleM ? 1 : Ceil(mnConfig.m, mnConfig.singleM);
++                uint32_t tiles = mnConfig.blockDimN * mnConfig.blockDimM;
++                if (left < tiles) {
++    
++                    do {
++                        mnConfig.mIdx = left / mnConfig.blockDimN;
++                        mnConfig.nIdx = left % mnConfig.blockDimN;
++                        MMCompute(groupIdx, mnConfig);
++    
++                        left += tiling->coreNum;
++                    } while (left < tiles);
++                }
++                left -= tiles;
++                mnConfig.offsetM += mnConfig.m;
++            }
+             if (mnConfig.offsetM >= 64) { break; }
+         }
+         return;

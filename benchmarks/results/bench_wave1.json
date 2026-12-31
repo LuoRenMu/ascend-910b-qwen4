@@ -1,0 +1,119 @@
+{
+  "tag": "wave1",
+  "single": {
+    "Long": {
+      "tokens": 512,
+      "ttft_ms": 3392.2,
+      "decode_tps": 123.44,
+      "e2e_tps": 67.98,
+      "tpot_ms": 8.1,
+      "text_head": "The user wants a detailed technical guide on virtual memory, page tables, TLB shootdowns, huge pages, and NUMA-aware all"
+    },
+    "Bilingual": {
+      "tokens": 512,
+      "ttft_ms": 511.5,
+      "decode_tps": 111.87,
+      "e2e_tps": 100.8,
+      "tpot_ms": 8.94,
+      "text_head": "The user wants an explanation in English first, then a Chinese technical summary comparing acceptance rate, memory bandw"
+    },
+    "Logic": {
+      "tokens": 512,
+      "ttft_ms": 3484.9,
+      "decode_tps": 141.1,
+      "e2e_tps": 72.05,
+      "tpot_ms": 7.09,
+      "text_head": "We need to find all seatings of A,B,C,D,E,F in seats 1..6 satisfying:\n\n1. A is not at seat 1 or seat 6 (A not at either "
+    },
+    "Python": {
+      "tokens": 512,
+      "ttft_ms": 3405.9,
+      "decode_tps": 113.19,
+      "e2e_tps": 64.64,
+      "tpot_ms": 8.83,
+      "text_head": "The user is asking for a complete W-TinyLFU cache implementation in Python. Let me write a production-quality implementa"
+    },
+    "CN": {
+      "tokens": 512,
+      "ttft_ms": 3362.4,
+      "decode_tps": 111.81,
+      "e2e_tps": 64.54,
+      "tpot_ms": 8.94,
+      "text_head": "The user asks in Chinese for a detailed analysis of large-scale MoE deployment on single GPU vs multi-GPU: memory bandwi"
+    },
+    "Plan": {
+      "tokens": 512,
+      "ttft_ms": 478.9,
+      "decode_tps": 120.71,
+      "e2e_tps": 108.65,
+      "tpot_ms": 8.28,
+      "text_head": "The user wants a comprehensive 12-week engineering roadmap. This is a technical planning document. I should produce a de"
+    }
+  },
+  "single_mean_tps": 120.35,
+  "single_t07": {
+    "tokens": 512,
+    "ttft_ms": 515.1,
+    "decode_tps": 105.17,
+    "e2e_tps": 95.28,
+    "tpot_ms": 9.51,
+    "text_head": "The user wants a detailed technical guide on virtual memory, page tables, TLB shootdowns, huge pages, and NUMA-aware mem"
+  },
+  "conc": {
+    "C2": {
+      "c": 2,
+      "total_tokens": 512,
+      "wall_s": 6.111,
+      "e2e_agg_tps": 83.79,
+      "decode_agg_tps": 193.55,
+      "per_req_tps": 96.78,
+      "ttft_p50_ms": 3475.1
+    },
+    "C4": {
+      "c": 4,
+      "total_tokens": 1024,
+      "wall_s": 17.078,
+      "e2e_agg_tps": 59.96,
+      "decode_agg_tps": 332.38,
+      "per_req_tps": 83.09,
+      "ttft_p50_ms": 13744.2
+    },
+    "C8": {
+      "c": 8,
+      "total_tokens": 2048,
+      "wall_s": 5.048,
+      "e2e_agg_tps": 405.74,
+      "decode_agg_tps": 550.31,
+      "per_req_tps": 68.79,
+      "ttft_p50_ms": 1094.6
+    },
+    "C16": {
+      "c": 16,
+      "total_tokens": 4096,
+      "wall_s": 6.597,
+      "e2e_agg_tps": 620.89,
+      "decode_agg_tps": 873.39,
+      "per_req_tps": 54.59,
+      "ttft_p50_ms": 1567.8
+    },
+    "C32": {
+      "c": 32,
+      "total_tokens": 8192,
+      "wall_s": 12.279,
+      "e2e_agg_tps": 667.16,
+      "decode_agg_tps": 1286.55,
+      "per_req_tps": 40.2,
+      "ttft_p50_ms": 5299.4
+    },
+    "C8_T07": {
+      "c": 8,
+      "total_tokens": 2048,
+      "wall_s": 8.276,
+      "e2e_agg_tps": 247.46,
+      "decode_agg_tps": 513.37,
+      "per_req_tps": 64.17,
+      "ttft_p50_ms": 4091.7
+    }
+  },
+  "hw": {}
+}

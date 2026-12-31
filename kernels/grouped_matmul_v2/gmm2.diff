@@ -1,0 +1,34 @@
+--- grouped_matmul_antiquant_a8w4_msd.h
++++ single/grouped_matmul_antiquant_a8w4_msd.h
+@@ -275,6 +275,31 @@
+     if ASCEND_IS_AIC {
+         SyncAll<false>();
+     }
++    // TP1 Qwen: skip idle groups without dividing or reconfiguring their tiles.
++    if (tiling->groupNum == 256 && tiling->m == 32 && tiling->k == 512 && tiling->n == 2048) {
++        uint32_t left = coreIdx;
++        for (uint32_t groupIdx = 0; groupIdx < 256; ++groupIdx) {
++            int32_t m = static_cast<int32_t>(groupTokensGm.GetValue(groupIdx));
++            if (m <= 0) { continue; }
++            mnConfig.m = static_cast<uint32_t>(m) * 2;
++            mnConfig.blockDimM = mnConfig.m <= mnConfig.singleM ? 1 : Ceil(mnConfig.m, mnConfig.singleM);
++            uint32_t tiles = mnConfig.blockDimN * mnConfig.blockDimM;
++            if (left < tiles) {
++                mm.SetOrgShape(A8W4preM, tiling->n, tiling->k);
++                do {
++                    mnConfig.mIdx = left / mnConfig.blockDimN;
++                    mnConfig.nIdx = left % mnConfig.blockDimN;
++                    MMCompute(groupIdx, mnConfig);
++                    if ASCEND_IS_AIV { VectorCompute(groupIdx, mnConfig); }
++                    left += tiling->coreNum;
++                } while (left < tiles);
++            }
++            left -= tiles;
++            mnConfig.offsetM += mnConfig.m;
++            if (mnConfig.offsetM >= 64) { break; }
++        }
++        return;
++    }
+     for (uint32_t groupIdx = 0, preCount = 0; groupIdx < tiling->groupNum; ++groupIdx) {
+         int32_t m = static_cast<int32_t>(groupTokensGm.GetValue(groupIdx));
+         if (m <= 0) {

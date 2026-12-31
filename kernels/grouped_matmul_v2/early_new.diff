@@ -1,0 +1,65 @@
+--- previous/grouped_matmul_antiquant_a8w4_msd_new.h
++++ early/grouped_matmul_antiquant_a8w4_msd_new.h
+@@ -246,20 +246,43 @@
+     mnConfig.vecSingleN = mnConfig.baseN;
+     mnConfig.blockDimN = Ceil(tiling->n, mnConfig.singleN);
+     mnConfig.vecBlockDimN = Ceil(mnConfig.singleN, mnConfig.baseN);
++    uint32_t first = 0;
++    uint32_t live = 0;
++    uint32_t left = coreIdx;
++    bool specialized = tiling->groupNum == 256 && tiling->m == 32 && tiling->k == 512 && tiling->n == 2048;
+     if ASCEND_IS_AIC {
++        if (specialized) {
++            for (; first < 256; first += 8) {
++                live = 0;
++                #pragma unroll
++                for (uint32_t k = 0; k < 8; ++k) {
++                    uint32_t size = static_cast<uint32_t>(groupTokensGm.GetValue(first + k));
++                    live |= static_cast<uint32_t>(size != 0) << k;
++                }
++                while (live) {
++                    uint32_t lane = static_cast<uint32_t>(__builtin_ctz(live));
++                    uint32_t rows = 2U * static_cast<uint32_t>(groupTokensGm.GetValue(first + lane));
++                    uint32_t blocks = rows <= mnConfig.singleM ? 1 : Ceil(rows, mnConfig.singleM);
++                    uint32_t tiles = mnConfig.blockDimN * blocks;
++                    if (left < tiles) { break; }
++                    left -= tiles;
++                    mnConfig.offsetM += rows;
++                    live &= live - 1U;
++                }
++                if (live || mnConfig.offsetM >= 64) { break; }
++            }
++        }
+         SyncAll<false>();
+     }
+-    // TP1 Qwen: skip idle groups without dividing or reconfiguring their tiles.
+-    if (tiling->groupNum == 256 && tiling->m == 32 && tiling->k == 512 && tiling->n == 2048) {
+-        uint32_t left = coreIdx;
+-        // The group list is int64 counts. Pack the occupancy of eight successive
+-        // experts, then visit set bits in increasing order on both Cube and Vector.
+-        for (uint32_t first = 0; first < 256; first += 8) {
+-            uint32_t live = 0;
+-            #pragma unroll
+-            for (uint32_t k = 0; k < 8; ++k) {
+-                uint32_t size = static_cast<uint32_t>(groupTokensGm.GetValue(first + k));
+-                live |= static_cast<uint32_t>(size != 0) << k;
++    if (specialized) {
++        for (; first < 256 && mnConfig.offsetM < 64; first += 8) {
++            if (!live) {
++                live = 0;
++                #pragma unroll
++                for (uint32_t k = 0; k < 8; ++k) {
++                    uint32_t size = static_cast<uint32_t>(groupTokensGm.GetValue(first + k));
++                    live |= static_cast<uint32_t>(size != 0) << k;
++                }
+             }
+             while (live) {
+                 uint32_t lane = static_cast<uint32_t>(__builtin_ctz(live));
+@@ -282,7 +305,6 @@
+                 left -= tiles;
+                 mnConfig.offsetM += mnConfig.m;
+             }
+-            if (mnConfig.offsetM >= 64) { break; }
+         }
+         return;
+     }
