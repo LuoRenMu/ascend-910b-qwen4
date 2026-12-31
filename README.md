@@ -24,7 +24,31 @@
 | **C=128 聚合解码 / E2E** | 2,386.6 tok/s (E2E 686.8 · TTFT 16.3s) | **3,029.0 tok/s** (E2E 859.5) | 2,808.4 tok/s (**E2E 1,108.8** · TTFT **4.28s**) | **+26.9% (+61.4% E2E · 3.8× TTFT)** |
 | **质量门禁 (`quality_cases.json`)** | 16/28 严格字面 | **28 / 28 (100% 语义通过)** | **28 / 28 (100% 语义通过)** | **零质量损失** |
 
-> 附：仓库同时提供 **双卡同 CPU（NUMA 0 · PHB 直连）全精度 `Qwen4-35B-A3B-bf16` 部署脚本**（`deploy/dual_card_bf16/`），在 NPU 3+4 上实测单流 **88.83 tok/s**，首字 TTFT **481.7 ms**。
+> 附：本仓库同时提供 **2× Ascend 910B4-1 同 CPU（NUMA 0 · PHB 直连）`Qwen4-35B-A3B-bf16` 双卡底层重构方案**（详见下方双卡对比与 `deploy/dual_card_bf16/`）。
+
+---
+
+## 核心实测成果（2× Ascend 910B4-1 64GB · 同 CPU NUMA 0 · `Qwen4-35B-A3B-bf16`）
+
+![Qwen4-35B-A3B-bf16 Dual-Card Lock-Free Benchmark Report](docs/assets/qwen4_dual_bf16_opt_report.png)
+
+在无高速 HCCS、仅 PCIe PHB 互联的 2× 910B4-1（NPU 3 + NPU 4，同属 CPU Socket 0 / NUMA 0）上，通过 **流式加载期逐层 Per-Channel `W8A8_NZ` 量化**、**NUMA 0 核隔离无锁双 Worker + Least-Inflight 路由**、**泛化 `guarded214` 单核融合路由 (`M=3/M=4`)** 及 **原生零 `cumsum` 路径**，彻底消除 `TP=2` 每步 86 次 HCCL AllReduce（4.0–9.9 ms/step）与 DP 同步屏障：
+
+| 指标 / 并发档位 | 原版双卡 BF16 (`TP=2+EP`) | **重构无锁双卡 (`MTP=3` 低延迟)** | **重构无锁双卡 (`MTP=2` 高吞吐)** | 最佳较原版实测提速 |
+|---|---:|---:|---:|---|
+| **单流 6 场景均值 (T=0)** | 88.8 tok/s | **137.5 tok/s** | 114.5 tok/s | **+54.9% (1.55×)** |
+| **单流 Logic 峰值 Decode** | 110.2 tok/s *(9.08ms)* | **166.8 tok/s** *(TPOT 6.00ms)* | 132.5 tok/s | **+51.4%** |
+| **单流高温采样 (T=0.7)** | 72.7 tok/s *(13.76ms)* | **128.9 tok/s** *(TPOT 7.76ms)* | 101.5 tok/s | **+77.4%** |
+| **C=2 聚合解码 / 单路** | 149.8 tok/s (74.9/路) | **278.8 tok/s (139.4/路)** | 228.1 tok/s | **+86.1%** |
+| **C=4 聚合解码 / E2E / TTFT** | 237.9 / 60.8 / 12.83s | **491.8 / 283.8 / 1.21s** | 381.1 tok/s | **2.07× / 4.67× E2E / 10.6× TTFT** |
+| **C=8 聚合解码 (T=0 / T=0.7)** | 505.3 / 466.7 tok/s | **858.2 / 772.9 tok/s** | 688.6 / 630.9 | **+69.8% / +65.6%** |
+| **C=16 聚合解码 / E2E** | 834.5 / 535.4 tok/s | **1,341.1 / 893.7 tok/s** | 1,289.1 / 890.6 | **+60.7% (+66.9% E2E)** |
+| **C=32 聚合解码 / E2E** | 1,316.0 / 575.4 tok/s | **2,086.4 / 1,388.0 tok/s** | 2,013.7 / 1,366.2 | **+58.5% (+141.2% E2E)** |
+| **C=64 聚合解码 / E2E** | 1,955.0 / 1,381.4 tok/s | 2,780.4 / 1,409.9 tok/s | **3,042.4 / 1,964.5 tok/s** | **+55.6% (+42.2% E2E)** |
+| **C=96 聚合解码 / TTFT** | 不支持 *(上限 64 槽)* | — | **3,205.6 tok/s** *(TTFT 2.56s)* | **+64.0%** |
+| **C=128 聚合解码 / TTFT** | 不支持 *(上限 64 槽)* | — | **3,475.6 tok/s** *(TTFT 2.84s)* | **+77.8%** |
+| **双卡算力峰值 (`npu-smi`)** | AIC 36% · AIV 62% · HBM 41% | AIC 52% · AIV 70% · HBM 50% | **AIC 52% · AIV 70% · HBM 51%** | **全面拉升** |
+| **质量门禁 (`quality_cases.json`)** | 28 / 28 | **28 / 28 (100% PASS)** | **28 / 28 (100% PASS)** | **零质量损失** |
 
 ---
 
@@ -34,17 +58,20 @@
 ascend-910b-qwen4/
 ├── README.md                                  # 项目总览与快速上手指南
 ├── docs/
-│   ├── BENCHMARK_REPORT.md                    # 完整六波演进、Roofline 与质量门禁实测报告
+│   ├── DEPLOYMENT.md                          # 单卡 W4A8 + 双卡 BF16 完整部署、调优与排错指南
+│   ├── BENCHMARK_REPORT.md                    # 完整六波演进、双卡重构对比、Roofline 与质量门禁实测报告
 │   └── assets/                                # 高清实测报告图（PNG @2x）
 ├── deploy/
 │   ├── single_card_w4a8/                      # 单卡 W4A8 优化部署脚本（支持 MTP-3 / MTP-2 双模）
 │   │   ├── comm.sh                            # Ascend 运行时与 HCCL/PCIE 环境变量
 │   │   ├── serve_mtp3.sh / start_mtp3.sh      # 低并发极速模式（默认 NPU 1, :18130）
 │   │   └── serve_mtp2.sh / start_mtp2.sh      # 高并发高吞吐模式（默认 NPU 2, :18132）
-│   └── dual_card_bf16/                        # 双卡同 CPU 全精度 BF16 部署脚本（默认 NPU 3+4, NUMA 0, :8000）
-│       ├── comm.sh
-│       ├── serve.sh
-│       └── start.sh
+│   └── dual_card_bf16/                        # 双卡同 CPU BF16 部署脚本（默认 NPU 3+4, NUMA 0, :8000）
+│       ├── comm.sh                            # Ascend / HCCL 环境变量
+│       ├── router.py                          # 零缓冲 Least-Inflight 异步流式路由代理（:8000 -> :8001/:8002）
+│       ├── serve_worker.sh / start_lockfree.sh      # 重构无锁双卡低延迟档（MTP-3, 单流 137.5, Logic 166.8）
+│       ├── serve_worker_mtp2.sh / start_lockfree_mtp2.sh # 重构无锁双卡高吞吐档（MTP-2, C=64 3,042, C=128 3,476）
+│       └── serve.sh / start.sh                # 原版全精度 TP=2+EP 基线部署脚本
 ├── kernels/
 │   ├── grouped_matmul_v2/                     # AscendC GroupedMatmul（early_v2：全并发 + sz[8] 寄存器缓存）
 │   └── grouped_matmul_swiglu_quant_v2/        # AscendC GroupedMatmulSwigluQuantV2（flow_v2：全并发 8-way skip + 二分）
@@ -106,10 +133,17 @@ NPU_ID=2 CPU_CORES=48-63 PORT=18132 MODEL_DIR=/root/models/Qwen4-35B-A3B-w4a8 \
 
 > 提示：请先运行 `npu-smi info -t topo` 确认所用 `NPU_ID` 对应的本地 NUMA `CPU_CORES`。
 
-### 2. 启动双卡同 CPU 全精度 BF16 服务
+### 2. 启动双卡同 CPU (`Qwen4-35B-A3B-bf16`) 优化服务
 
 ```bash
-# 默认绑定 NPU 3 + NPU 4（同属 CPU 0 / NUMA 0，PHB 直连，核心 0-31，端口 8000）
+# 推荐 A：重构无锁双卡低延迟档（MTP-3, NPU 3 cores 0-15 + NPU 4 cores 16-31, 统一入口 :8000）
+# 实测单流 137.5 tok/s（Logic 166.8），C=32 聚合 2,086 tok/s，28/28 PASS
+bash deploy/dual_card_bf16/start_lockfree.sh
+
+# 推荐 B：重构无锁双卡高吞吐档（MTP-2, 128 并发槽，C=64 3,042 tok/s，C=128 3,475.6 tok/s，28/28 PASS）
+bash deploy/dual_card_bf16/start_lockfree_mtp2.sh
+
+# 基线对照：原版全精度 TP=2+EP 部署（NPU 3+4, NUMA 0, 端口 8000）
 bash deploy/dual_card_bf16/start.sh
 ```
 
@@ -125,6 +159,7 @@ python3 benchmarks/verify_all.py
 
 ---
 
-## 详细测试报告
+## 详细文档与测试报告
 
-完整的六波逐轮数据、物理 Roofline 推导、NPU 硬件利用率遥测及质量门禁详情请参阅：[docs/BENCHMARK_REPORT.md](docs/BENCHMARK_REPORT.md)。
+- **完整部署与运维指南（单卡 W4A8 + 双卡 BF16）**：[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+- **六波演进、双卡重构对比与 Roofline 实测报告**：[docs/BENCHMARK_REPORT.md](docs/BENCHMARK_REPORT.md)
