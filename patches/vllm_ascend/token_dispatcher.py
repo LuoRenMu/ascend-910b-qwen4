@@ -446,8 +446,8 @@ class TokenDispatcherWithAllGather(MoETokenDispatcher[MoEAllGatherCombineMetadat
         if (quant_type in (QuantType.W4A8, QuantType.W8A8) and quant_mode == 1 and dynamic_scale is None
                 and first_expert_idx == 0 and last_expert_idx == global_num_experts == 256
                 and self.top_k == 8 and not apply_router_weight_on_input
-                and hidden_states.shape == (4, 2048) and hidden_states.dtype == torch.bfloat16
-                and topk_ids.shape == (4, 8) and topk_ids.dtype == torch.int32
+                and hidden_states.ndim == 2 and hidden_states.shape[0] in (3, 4) and hidden_states.shape[1] == 2048 and hidden_states.dtype == torch.bfloat16
+                and topk_ids.shape == (hidden_states.shape[0], 8) and topk_ids.dtype == torch.int32
                 and hidden_states.is_contiguous() and topk_ids.is_contiguous()):
             from .guarded214 import dispatch
             if not globals().get("_route_selected214"):
